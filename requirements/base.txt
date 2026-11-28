@@ -1,6 +1,6 @@
 # Code quality & testing
 mypy
-black
+black==25.1.0
 flake8
 pytest
 beautifulsoup4
