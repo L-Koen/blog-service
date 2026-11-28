@@ -56,9 +56,9 @@ def test_markdown_code_highlighting(code_post):
     post = code_post
     rendered = post.render_markdown()
 
-    assert '<pre class="codehilite">' in rendered  # Code is highlighted
-    assert '<code class="language-python">' in rendered  # Checks correct language class
-    assert "print('Hello, world!')" in rendered  # Code is properly converted
+    assert 'codehilite' in rendered  # Code block is wrapped for highlighting
+    assert '<span class="nb">print</span>' in rendered  # Pygments highlighted the builtin
+    assert "Hello, world!" in rendered  # Code content is preserved
 
 
 @pytest.mark.django_db
