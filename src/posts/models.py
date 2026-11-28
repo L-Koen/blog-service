@@ -24,7 +24,8 @@ class BlogImage(models.Model):
     def delete(self, *args, **kwargs):
         """Delete the file from storage when the model instance is deleted."""
         file_path = None
-        if self.image and self.image.storage.exists(self.image.name):
+        image_name = self.image.name
+        if image_name and self.image.storage.exists(image_name):
             file_path = self.image.path
         super().delete(*args, **kwargs)
         if file_path:
