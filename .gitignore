@@ -177,5 +177,8 @@ cython_debug/
 /src/media/*
 /scr/posts/static/images/*
 
+# AI coding assistants
+.continue/
+
 # Website static for nginx
 /src/staticfiles/
