@@ -4,6 +4,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from django.contrib.auth.models import User
+from django.conf import settings
 from django.test import Client
 
 from llm.models import UserAccess, user_can_access_llm, user_can_manage_blog
@@ -14,7 +15,7 @@ LLM_URL = "/blog/llm/"
 def login(client, username, password):
     """Log in through the real admin login form (axes needs the request)."""
     resp = client.post(
-        "/blog/admin/login/", {"username": username, "password": password}
+        f"/{settings.LOGIN_URL}", {"username": username, "password": password}
     )
     assert resp.status_code == 302, f"login failed: {resp.status_code}"
 
@@ -81,7 +82,7 @@ class TestLlmProxyAccess:
     def test_anonymous_redirected_to_login(self, client):
         resp = client.get(LLM_URL)
         assert resp.status_code == 302
-        assert "admin/login" in resp.url
+        assert resp.url.startswith(f"/{settings.LOGIN_URL}")
 
     def test_plain_user_forbidden(self, client, plain_user):
         login(client, "plain", "pass12345")
