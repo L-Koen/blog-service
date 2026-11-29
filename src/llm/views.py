@@ -17,6 +17,7 @@ from django.http import (
     StreamingHttpResponse,
 )
 from django.shortcuts import redirect
+from django.urls import reverse
 
 from llm.models import user_can_access_llm
 
@@ -38,7 +39,8 @@ HOP_BY_HOP_HEADERS = {
 def llm_proxy(request, remainder=""):
     """Proxy /blog/llm/<remainder> to the llama-swap tunnel."""
     if not request.user.is_authenticated:
-        return redirect(f"/{settings.LOGIN_URL}?next={request.build_absolute_uri()}")
+        login_url = reverse("admin:login")
+        return redirect(f"{login_url}?next={request.build_absolute_uri()}")
 
     if not user_can_access_llm(request.user):
         return HttpResponseForbidden("You do not have access to the LLM page.")
