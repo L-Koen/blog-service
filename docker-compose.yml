@@ -19,7 +19,7 @@ services:
       - .:/app  # Mounts your project directory for code changes
       - sqlite_data_blog:/app/db.sqlite3  # Volume for SQLite database persistence
     ports:
-      - "8000:8000"
+      - "${PORT}:${PORT}"
     command: /start
 
 
