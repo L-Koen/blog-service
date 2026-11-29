@@ -1,0 +1,94 @@
+"""Authenticated reverse proxy to a local llama-swap instance.
+
+llama-swap runs on the admin's laptop and is exposed on this server
+through a reverse SSH tunnel (127.0.0.1 only). This view checks the
+user's access level and, if allowed, forwards the request to the
+tunnel and streams the response back (LLM replies arrive as SSE
+streams, so we must not buffer them).
+"""
+
+import requests
+from django.conf import settings
+from django.http import (
+    HttpResponse,
+    HttpResponseBase,
+    HttpResponseForbidden,
+    HttpResponseServerError,
+    StreamingHttpResponse,
+)
+from django.shortcuts import redirect
+
+from llm.models import user_can_access_llm
+
+# Headers we must not forward to the upstream service
+HOP_BY_HOP_HEADERS = {
+    "connection",
+    "keep-alive",
+    "proxy-authenticate",
+    "proxy-authorization",
+    "te",
+    "trailers",
+    "transfer-encoding",
+    "upgrade",
+    "host",
+    "cookie",
+}
+
+
+def llm_proxy(request, remainder=""):
+    """Proxy /blog/llm/<remainder> to the llama-swap tunnel."""
+    if not request.user.is_authenticated:
+        return redirect(f"{settings.LOGIN_URL}?next={request.build_absolute_uri()}")
+
+    if not user_can_access_llm(request.user):
+        return HttpResponseForbidden("You do not have access to the LLM page.")
+
+    target_url = f"{settings.LLAMA_SWAP_URL}/{remainder}"
+    forward_headers = {
+        k: v for k, v in request.headers.items() if k.lower() not in HOP_BY_HOP_HEADERS
+    }
+
+    try:
+        upstream = requests.request(
+            method=request.method,
+            url=target_url,
+            headers=forward_headers,
+            data=request.body or None,
+            stream=True,
+            allow_redirects=False,
+            timeout=(5, None),  # 5s to connect, no read timeout (SSE)
+        )
+    except requests.ConnectionError:
+        return HttpResponse(
+            "The LLM service is offline. "
+            "The reverse tunnel from the admin's machine is not running.",
+            status=502,
+        )
+    except requests.RequestException:
+        return HttpResponseServerError("Failed to reach the LLM service.")
+
+    def stream_content():
+        try:
+            yield from upstream.iter_content(chunk_size=4096)
+        finally:
+            upstream.close()
+
+    response: HttpResponseBase
+    if upstream.status_code >= 400 or "content-length" in upstream.headers:
+        # Small error page or plain response: send as-is
+        response = HttpResponse(
+            upstream.content,
+            status=upstream.status_code,
+            content_type=upstream.headers.get("Content-Type"),
+        )
+    else:
+        response = StreamingHttpResponse(stream_content(), status=upstream.status_code)
+        response["Content-Type"] = upstream.headers.get(
+            "Content-Type", "application/octet-stream"
+        )
+
+    # Forward location headers so relative redirects keep working
+    if "location" in upstream.headers:
+        response["Location"] = upstream.headers["location"]
+
+    return response
