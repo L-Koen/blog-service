@@ -14,7 +14,9 @@ class TestBlogHomePage:
         response = client.get(url)
 
         assert response.status_code == 200
-        assert single_post.title in response.content.decode()  # Verify test post appears
+        assert (
+            single_post.title in response.content.decode()
+        )  # Verify test post appears
 
     def test_blog_home_shows_latest_posts(self, client, multiple_posts):
         """Ensure multiple recent posts are displayed, latest first."""
@@ -51,7 +53,7 @@ class TestBlogHomePage:
         assert 'href="?page=1"' in response.content.decode()
 
     def test_links_to_item_view(self, client, multiple_posts):
-        """ Test that it actually links to the posts"""
+        """Test that it actually links to the posts"""
         # Setup
         url = reverse("posts:blog")
         response = client.get(url)
@@ -59,17 +61,16 @@ class TestBlogHomePage:
 
         # Execute
         link_tags = soup.find_all("a", href=True, class_="post-title-link")
-        
+
         # Verify
         assert len(link_tags) == len(multiple_posts)
         for i, link in enumerate(link_tags):
             expected_url = reverse(
-                "posts:post_detail",
-                kwargs={"pk": multiple_posts[1-i].id}
+                "posts:post_detail", kwargs={"pk": multiple_posts[1 - i].id}
             )
             assert link["href"] == expected_url
-            assert link.text == multiple_posts[1-i].title
-        
+            assert link.text == multiple_posts[1 - i].title
+
 
 @pytest.mark.django_db
 class TestKeywordFilterUI:
@@ -87,10 +88,13 @@ class TestKeywordFilterUI:
         """Ensure a radio button or dropdown is available to choose AND/OR filtering."""
         response = client.get(reverse("posts:blog"))
         soup = BeautifulSoup(response.content, "html.parser")
-        and_or_selector = soup.find("select", {"name": "filter_mode"}) or \
-                          soup.find("input", {"type": "radio", "name": "filter_mode"})
+        and_or_selector = soup.find("select", {"name": "filter_mode"}) or soup.find(
+            "input", {"type": "radio", "name": "filter_mode"}
+        )
 
-        assert and_or_selector is not None, "The AND/OR filtering selector should exist."
+        assert (
+            and_or_selector is not None
+        ), "The AND/OR filtering selector should exist."
 
 
 @pytest.mark.django_db
@@ -102,7 +106,7 @@ class TestKeywordFiltering:
         # Setup
         posts, keywords = test_posts_filter
         test_post1 = posts[0]
-        test_post2 = posts [1]
+        test_post2 = posts[1]
         python = keywords[0].name
         django = keywords[1].name
 
@@ -111,15 +115,21 @@ class TestKeywordFiltering:
         response = client.get(url)
 
         assert response.status_code == 200
-        assert test_post1.title in response.content.decode(), "Post with Django & Python should appear."
-        assert test_post2.title in response.content.decode(), "Post with Python should appear."
+        assert (
+            test_post1.title in response.content.decode()
+        ), "Post with Django & Python should appear."
+        assert (
+            test_post2.title in response.content.decode()
+        ), "Post with Python should appear."
 
-    def test_and_filtering_returns_only_posts_with_all_keywords(self, client, test_posts_filter):
+    def test_and_filtering_returns_only_posts_with_all_keywords(
+        self, client, test_posts_filter
+    ):
         """Ensure AND filtering returns only posts that match ALL selected keywords."""
         # Setup
         posts, keywords = test_posts_filter
         test_post1 = posts[0]
-        test_post2 = posts [1]
+        test_post2 = posts[1]
         python = keywords[0].name
         django = keywords[1].name
 
@@ -128,8 +138,12 @@ class TestKeywordFiltering:
         response = client.get(url)
 
         assert response.status_code == 200
-        assert test_post1.title in response.content.decode(), "Post with Python & Django should appear."
-        assert test_post2.title not in response.content.decode(), "Post with only Python should NOT appear."
+        assert (
+            test_post1.title in response.content.decode()
+        ), "Post with Python & Django should appear."
+        assert (
+            test_post2.title not in response.content.decode()
+        ), "Post with only Python should NOT appear."
 
 
 @pytest.mark.django_db
@@ -156,15 +170,19 @@ class TestTextSearchFunctionality:
         """Ensure search returns posts with matching content."""
         posts, keywords = test_posts_filter
         test_post1 = posts[0]
-        test_post2 = posts [1]
+        test_post2 = posts[1]
         python = keywords[0].name
         django = keywords[1].name
         url = reverse("posts:blog") + "?search=Django"
         response = client.get(url)
 
         assert response.status_code == 200
-        assert test_post1.title in response.content.decode(), "Post with 'Django' should appear."
-        assert test_post2.title not in response.content.decode(), "Post without 'Django' should NOT appear."
+        assert (
+            test_post1.title in response.content.decode()
+        ), "Post with 'Django' should appear."
+        assert (
+            test_post2.title not in response.content.decode()
+        ), "Post without 'Django' should NOT appear."
 
     def test_search_returns_no_results_for_nonexistent_text(self, client):
         """Ensure search returns no posts if no matches exist."""
@@ -172,7 +190,9 @@ class TestTextSearchFunctionality:
         response = client.get(url)
 
         assert response.status_code == 200
-        assert "No posts yet." in response.content.decode(), "Should show empty result message."
+        assert (
+            "No posts yet." in response.content.decode()
+        ), "Should show empty result message."
 
 
 @pytest.mark.django_db
@@ -197,8 +217,12 @@ class TestItemView:
         response = client.get(url)
         soup = BeautifulSoup(response.content, "html.parser")
 
-        assert soup.find("h1", string=single_post.title), "Post title should be displayed."
-        assert single_post.content[:50] in response.content.decode(), "Post content should be visible."
+        assert soup.find(
+            "h1", string=single_post.title
+        ), "Post title should be displayed."
+        assert (
+            single_post.content[:50] in response.content.decode()
+        ), "Post content should be visible."
 
     def test_markdown_rendering(self, client, markdown_post):
         """Test that markdown content is correctly rendered to HTML."""
@@ -213,8 +237,7 @@ class TestItemView:
         # Setup
         """Creates a test image with alt text."""
         test_im = BlogImage.objects.create(
-            image="blog_images/test_image.jpg",
-            alt_text="This is a test image"
+            image="blog_images/test_image.jpg", alt_text="This is a test image"
         )
         """And test post with image"""
         content = f"![Placeholder](/media/{test_im.image})"
@@ -231,7 +254,9 @@ class TestItemView:
         # Cleanup
         file_path = test_im.image.path
         test_im.delete()
-        assert not test_im.image.storage.exists(file_path)  # Check that the file is gone
+        assert not test_im.image.storage.exists(
+            file_path
+        )  # Check that the file is gone
 
     def test_back_to_blog_link(self, client, single_post):
         """Test that a 'Back to Blog' link is present."""

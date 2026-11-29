@@ -9,33 +9,43 @@ from django.test import Client
 from llm.models import UserAccess, user_can_access_llm, user_can_manage_blog
 
 LLM_URL = "/blog/llm/"
+
+
+def login(client, username, password):
+    """Log in through the real admin login form (axes needs the request)."""
+    resp = client.post(
+        "/blog/admin/login/", {"username": username, "password": password}
+    )
+    assert resp.status_code == 302, f"login failed: {resp.status_code}"
+
+
 POSTS_ADMIN_URL = "/blog/admin/posts/post/"
 
 
 @pytest.fixture
 def user_blog_only(db):
-    user = User.objects.create_user("blogmanager", password="pass12345")
+    user = User.objects.create_user("blogmanager", password="pass12345", is_staff=True)
     UserAccess.objects.create(user=user, level=UserAccess.Level.BLOG_ONLY)
     return user
 
 
 @pytest.fixture
 def user_llm_only(db):
-    user = User.objects.create_user("llmuser", password="pass12345")
+    user = User.objects.create_user("llmuser", password="pass12345", is_staff=True)
     UserAccess.objects.create(user=user, level=UserAccess.Level.LLM_ONLY)
     return user
 
 
 @pytest.fixture
 def user_both(db):
-    user = User.objects.create_user("bothuser", password="pass12345")
+    user = User.objects.create_user("bothuser", password="pass12345", is_staff=True)
     UserAccess.objects.create(user=user, level=UserAccess.Level.BOTH)
     return user
 
 
 @pytest.fixture
 def plain_user(db):
-    return User.objects.create_user("plain", password="pass12345")
+    return User.objects.create_user("plain", password="pass12345", is_staff=True)
 
 
 class TestAccessHelpers:
@@ -74,12 +84,12 @@ class TestLlmProxyAccess:
         assert "admin/login" in resp.url
 
     def test_plain_user_forbidden(self, client, plain_user):
-        client.login(username="plain", password="pass12345")
+        login(client, "plain", "pass12345")
         resp = client.get(LLM_URL)
         assert resp.status_code == 403
 
     def test_blog_only_user_forbidden(self, client, user_blog_only):
-        client.login(username="blogmanager", password="pass12345")
+        login(client, "blogmanager", "pass12345")
         resp = client.get(LLM_URL)
         assert resp.status_code == 403
 
@@ -91,7 +101,7 @@ class TestLlmProxyAccess:
         upstream.iter_content.return_value = iter([b"<html>llama-swap</html>"])
         mock_request.return_value = upstream
 
-        client.login(username="llmuser", password="pass12345")
+        login(client, "llmuser", "pass12345")
         resp = client.get(LLM_URL)
         assert resp.status_code == 200
         body = b"".join(resp.streaming_content)
@@ -106,33 +116,29 @@ class TestLlmProxyAccess:
         upstream.content = b"ok"
         mock_request.return_value = upstream
 
-        client.login(username="root", password="x")
+        login(client, "root", "x")
         resp = client.get(LLM_URL)
         assert resp.status_code == 200
 
     @patch("llm.views.requests.request")
-    def test_tunnel_down_returns_502(
-        self, mock_request, client, user_llm_only
-    ):
+    def test_tunnel_down_returns_502(self, mock_request, client, user_llm_only):
         import requests as req
 
         mock_request.side_effect = req.ConnectionError("no tunnel")
-        client.login(username="llmuser", password="pass12345")
+        login(client, "llmuser", "pass12345")
         resp = client.get(LLM_URL)
         assert resp.status_code == 502
         assert b"offline" in resp.content
 
     @patch("llm.views.requests.request")
-    def test_subpath_forwarded_to_upstream(
-        self, mock_request, client, user_llm_only
-    ):
+    def test_subpath_forwarded_to_upstream(self, mock_request, client, user_llm_only):
         upstream = MagicMock()
         upstream.status_code = 200
         upstream.headers = {"Content-Type": "text/html"}
         upstream.content = b"chat page"
         mock_request.return_value = upstream
 
-        client.login(username="llmuser", password="pass12345")
+        login(client, "llmuser", "pass12345")
         client.get("/blog/llm/chat/")
         called_url = mock_request.call_args.kwargs["url"]
         assert called_url.endswith("/chat/")
@@ -140,18 +146,12 @@ class TestLlmProxyAccess:
 
 class TestBlogAdminGating:
     def test_blog_only_user_sees_posts_admin(self, client, user_blog_only):
-        user_blog_only.is_staff = True
-        user_blog_only.save()
-        client.login(username="blogmanager", password="pass12345")
+        login(client, "blogmanager", "pass12345")
         resp = client.get("/blog/admin/posts/post/")
         assert resp.status_code == 200
 
-    def test_llm_only_user_cannot_see_posts_admin(
-        self, client, user_llm_only
-    ):
-        user_llm_only.is_staff = True
-        user_llm_only.save()
-        client.login(username="llmuser", password="pass12345")
+    def test_llm_only_user_cannot_see_posts_admin(self, client, user_llm_only):
+        login(client, "llmuser", "pass12345")
         resp = client.get("/blog/admin/posts/post/")
         assert resp.status_code == 403
 
