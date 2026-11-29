@@ -38,7 +38,7 @@ HOP_BY_HOP_HEADERS = {
 def llm_proxy(request, remainder=""):
     """Proxy /blog/llm/<remainder> to the llama-swap tunnel."""
     if not request.user.is_authenticated:
-        return redirect(f"{settings.LOGIN_URL}?next={request.build_absolute_uri()}")
+        return redirect(f"/{settings.LOGIN_URL}?next={request.build_absolute_uri()}")
 
     if not user_can_access_llm(request.user):
         return HttpResponseForbidden("You do not have access to the LLM page.")
