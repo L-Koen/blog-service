@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "axes",
+    "llm",
     "posts",
 ]
 
@@ -168,3 +169,7 @@ SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_HTTPONLY = True
 
 CSRF_TRUSTED_ORIGINS = os.getenv("CSRF_TRUSTED_ORIGINS", "localhost:8000").split(",")
+
+# LLM gateway: reverse SSH tunnel to the local llama-swap instance
+LLAMA_SWAP_URL = os.getenv("LLAMA_SWAP_URL", "http://127.0.0.1:8080")
+LOGIN_URL = BASE_PATH + "admin/login/"

@@ -2,8 +2,9 @@ import pytest
 from posts.models import Post, BlogImage, Keyword
 from django.utils.timezone import now
 
+
 @pytest.mark.django_db
-class TestPostModel():
+class TestPostModel:
     def test_create_post(self, single_data):
         """Test creating a single post.
         Do NOT use the single_post pytest fixture, otherwise the before/after
@@ -22,21 +23,25 @@ class TestPostModel():
         post = long_post
         preview = post.preview(limit)
         assert not str(limit) in preview
-        assert str(limit-1) in preview
+        assert str(limit - 1) in preview
 
     def test_post_blog_image(self, test_image):
         blog_image = BlogImage.objects.create(image=test_image)
         # Check that the instance was saved
         assert BlogImage.objects.count() == 1
-        assert blog_image.image.name.startswith("blog_images/test_image")  # Check file path
-        assert blog_image.image.url == f'/blog/media/{blog_image.image.name}'
+        assert blog_image.image.name.startswith(
+            "blog_images/test_image"
+        )  # Check file path
+        assert blog_image.image.url == f"/blog/media/{blog_image.image.name}"
 
         file_path = blog_image.image.path
         print(file_path)
 
         # Delete image after test
         blog_image.delete()
-        assert not blog_image.image.storage.exists(file_path)  # Check that the file is gone
+        assert not blog_image.image.storage.exists(
+            file_path
+        )  # Check that the file is gone
 
     def test_has_published_status(self, single_data):
         post = Post.objects.create(**single_data)
@@ -63,11 +68,10 @@ class TestPostModel():
         assert visible_posts.first().title == post1.title
 
 
-
-
 @pytest.mark.django_db
-class TestKeywordModel():
+class TestKeywordModel:
     """Tests related to the keyword model (and field I'm afraid)"""
+
     def test_create_keyword(self):
         """Ensure a keyword can be created and retrieved."""
         keyword = Keyword.objects.create(name="Django")
@@ -84,7 +88,9 @@ class TestKeywordModel():
     def test_keyword_can_have_multiple_posts(self, test_keyword):
         """Ensure a keyword can be linked to multiple posts."""
         post1 = Post.objects.create(title="Python Post 1", content="Post about Python")
-        post2 = Post.objects.create(title="Python Post 2", content="Another post about Python")
+        post2 = Post.objects.create(
+            title="Python Post 2", content="Another post about Python"
+        )
 
         post1.keywords.add(test_keyword)
         post2.keywords.add(test_keyword)

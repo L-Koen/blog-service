@@ -2,12 +2,12 @@ import pytest
 from posts.models import Post, BlogImage
 from bs4 import BeautifulSoup
 
+
 @pytest.mark.django_db
 def test_markdown_rendering():
     # Setup
     post = Post.objects.create(
-        title="Markdown Test",
-        content="## Hello World\nThis is a test."
+        title="Markdown Test", content="## Hello World\nThis is a test."
     )
 
     # Execute
@@ -15,7 +15,7 @@ def test_markdown_rendering():
 
     soup = BeautifulSoup(rendered, "lxml")  # or "html.parser"
     header = soup.find("h2", string="Hello World")
-    paragraph = soup.find("p", string="This is a test.") 
+    paragraph = soup.find("p", string="This is a test.")
 
     # Verify
     assert header is not None
@@ -35,8 +35,7 @@ def test_markdown_basic_conversion(markdown_post):
 
     # Verify
     assert header is not None
-    assert strong is not None and "Bold" in strong.text  
-
+    assert strong is not None and "Bold" in strong.text
 
 
 @pytest.mark.django_db
@@ -56,8 +55,10 @@ def test_markdown_code_highlighting(code_post):
     post = code_post
     rendered = post.render_markdown()
 
-    assert 'codehilite' in rendered  # Code block is wrapped for highlighting
-    assert '<span class="nb">print</span>' in rendered  # Pygments highlighted the builtin
+    assert "codehilite" in rendered  # Code block is wrapped for highlighting
+    assert (
+        '<span class="nb">print</span>' in rendered
+    )  # Pygments highlighted the builtin
     assert "Hello, world!" in rendered  # Code content is preserved
 
 
@@ -77,8 +78,7 @@ def test_render_markdown_adds_alt_text(test_image):
     # Setup
     """Creates a test image with alt text."""
     test_im = BlogImage.objects.create(
-        image="blog_images/test_image.jpg",
-        alt_text="This is a test image"
+        image="blog_images/test_image.jpg", alt_text="This is a test image"
     )
     """And test post with image"""
     content = f"![Placeholder](/media/{test_im.image})"
@@ -91,8 +91,8 @@ def test_render_markdown_adds_alt_text(test_image):
 
     # Verify
     assert im_tag is not None
-    assert im_tag["alt"] == 'This is a test image'
-    assert im_tag.get('src') == f'/blog/media/{test_im.image}'
+    assert im_tag["alt"] == "This is a test image"
+    assert im_tag.get("src") == f"/blog/media/{test_im.image}"
 
     # Cleanup
     file_path = test_im.image.path
