@@ -9,6 +9,7 @@ django-stubs[compatible-mypy]
 
 # Project
 django
+django-axes
 pytest-django
 python-dotenv
 markdown
