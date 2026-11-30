@@ -170,5 +170,10 @@ CSRF_COOKIE_HTTPONLY = True
 
 CSRF_TRUSTED_ORIGINS = os.getenv("CSRF_TRUSTED_ORIGINS", "localhost:8000").split(",")
 
+# Behind Cloudflare + nginx: trust the forwarded headers so Django sees
+# the real client IPs and knows the original request was HTTPS.
+USE_X_FORWARDED_FOR = True
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
 # LLM gateway: reverse SSH tunnel to the local llama-swap instance
 LLAMA_SWAP_URL = os.getenv("LLAMA_SWAP_URL", "http://127.0.0.1:8080")
