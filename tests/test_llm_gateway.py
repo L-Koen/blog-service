@@ -84,6 +84,13 @@ class TestLlmProxyAccess:
         assert resp.status_code == 302
         assert resp.url.startswith(reverse("admin:login"))
 
+    def test_next_param_uses_https_behind_proxy(self, client):
+        # Regression: without SECURE_PROXY_SSL_HEADER the next param was
+        # http://..., sending users to a URL Cloudflare can't serve (522).
+        resp = client.get(LLM_URL, HTTP_X_FORWARDED_PROTO="https")
+        assert resp.status_code == 302
+        assert "next=https://" in resp.url
+
     def test_plain_user_forbidden(self, client, plain_user):
         login(client, "plain", "pass12345")
         resp = client.get(LLM_URL)
