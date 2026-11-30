@@ -122,14 +122,16 @@ class TestLlmProxyAccess:
         assert resp.status_code == 200
 
     @patch("llm.views.requests.request")
-    def test_tunnel_down_returns_502(self, mock_request, client, user_llm_only):
+    def test_tunnel_down_shows_offline_page(self, mock_request, client, user_llm_only):
         import requests as req
 
         mock_request.side_effect = req.ConnectionError("no tunnel")
         login(client, "llmuser", "pass12345")
         resp = client.get(LLM_URL)
-        assert resp.status_code == 502
+        # 200 so Cloudflare passes our message through (it replaces 502 bodies)
+        assert resp.status_code == 200
         assert b"offline" in resp.content
+        assert resp["Cache-Control"] == "no-store"
 
     @patch("llm.views.requests.request")
     def test_subpath_forwarded_to_upstream(self, mock_request, client, user_llm_only):

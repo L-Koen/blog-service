@@ -59,11 +59,20 @@ def llm_proxy(request, remainder=""):
             timeout=(5, None),  # 5s to connect, no read timeout (SSE)
         )
     except requests.ConnectionError:
-        return HttpResponse(
-            "The LLM service is offline. "
-            "The reverse tunnel from the admin's machine is not running.",
-            status=502,
+        # 200 (not 502) so Cloudflare shows our message instead of its
+        # generic error page; no-store so it never gets cached.
+        offline = HttpResponse(
+            """
+            <html><body style="font-family: sans-serif; max-width: 40em;
+                              margin: 4em auto;">
+            <h1>LLM service offline</h1>
+            <p>The reverse tunnel from the admin's machine is not running.
+               Please try again later.</p>
+            </body></html>
+            """.strip()
         )
+        offline["Cache-Control"] = "no-store"
+        return offline
     except requests.RequestException:
         return HttpResponseServerError("Failed to reach the LLM service.")
 
