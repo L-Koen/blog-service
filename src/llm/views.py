@@ -7,6 +7,8 @@ tunnel and streams the response back (LLM replies arrive as SSE
 streams, so we must not buffer them).
 """
 
+import logging
+
 import requests
 from django.conf import settings
 from django.http import (
@@ -20,6 +22,8 @@ from django.shortcuts import redirect
 from django.urls import reverse
 
 from llm.models import user_can_access_llm
+
+logger = logging.getLogger(__name__)
 
 # Headers we must not forward to the upstream service
 HOP_BY_HOP_HEADERS = {
@@ -76,6 +80,9 @@ def llm_proxy(request, remainder=""):
         offline["Cache-Control"] = "no-store"
         return offline
     except requests.RequestException:
+        logger.exception(
+            "LLM proxy: request to %s %s failed", request.method, target_url
+        )
         return HttpResponseServerError("Failed to reach the LLM service.")
 
     def stream_content():
