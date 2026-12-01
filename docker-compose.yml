@@ -15,16 +15,15 @@ services:
       - DEBUG=${DEBUG}
     stdin_open: true
     tty: true
-    # Lets the container reach services on the VPS host (e.g. the SSH
-    # reverse tunnel on 127.0.0.1:8080). Use
-    # LLAMA_SWAP_URL=http://host.docker.internal:8080 in .env.
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+    # Share the host network: the container can then reach the SSH reverse
+    # tunnel on 127.0.0.1:8080 directly (bridge networking gives the
+    # container its own loopback, where the tunnel does not exist).
+    # Note: `ports` is not used with host networking - gunicorn binds
+    # 127.0.0.1:${PORT} itself, which nginx proxies to.
+    network_mode: host
     volumes:
       - .:/app  # Mounts your project directory for code changes
       - sqlite_data_blog:/app/db.sqlite3  # Volume for SQLite database persistence
-    ports:
-      - "${PORT}:${PORT}"
     command: /start
 
 
