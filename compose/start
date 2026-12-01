@@ -16,10 +16,15 @@ if [ "$RUN_MODE" = "django" ]; then
   python ./src/manage.py runserver 0.0.0.0:$PORT
 elif [ "$RUN_MODE" = "test" ]; then
   echo "Starting Gunicorn on port $PORT..."
-  gunicorn blog.wsgi:application --bind 0.0.0.0:$PORT
+  gunicorn blog.wsgi:application --bind 0.0.0.0:$PORT --workers 3 --timeout 600
 elif [ "$RUN_MODE" = "prod" ]; then
   echo "Starting Gunicorn on port $PORT..."
-  gunicorn blog.wsgi:application --bind 0.0.0.0:$PORT
+  # 3 workers: a streaming LLM response holds a worker for the whole
+  # generation, so one worker would freeze the entire site mid-chat.
+  # 600s timeout: sync workers can't heartbeat while streaming, and the
+  # default 30s would kill every chat mid-sentence. Matches nginx's
+  # proxy_read_timeout for /blog/llm/.
+  gunicorn blog.wsgi:application --bind 0.0.0.0:$PORT --workers 3 --timeout 600
 else
   # No other modes are implemented, so this is an error
   echo "Unknown RUN_MODE: $RUN_MODE"
