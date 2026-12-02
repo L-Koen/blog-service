@@ -12,6 +12,24 @@ from llm.models import UserAccess, user_can_access_llm, user_can_manage_blog
 LLM_URL = "/blog/llm/"
 
 
+def test_post_proxy_not_blocked_by_csrf(user_llm_only):
+    """Regression: the llama-swap UI POSTs (chat, API calls) carry no Django
+    CSRF token, so the proxy view must be csrf_exempt or every POST 403s."""
+    csrf_client = Client(enforce_csrf_checks=True)
+    csrf_client.force_login(user_llm_only)
+    with patch("llm.views.requests.request") as mock_request:
+        upstream = MagicMock()
+        upstream.status_code = 200
+        upstream.headers = {"Content-Length": "2", "Content-Type": "text/plain"}
+        upstream.content = b"ok"
+        mock_request.return_value = upstream
+        resp = csrf_client.post(
+            LLM_URL + "v1/chat", data="{}", content_type="application/json"
+        )
+    assert resp.status_code == 200
+    assert mock_request.called
+
+
 def login(client, username, password):
     """Log in through the real admin login form (axes needs the request)."""
     resp = client.post(
