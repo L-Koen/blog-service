@@ -83,10 +83,10 @@ def llm_proxy(request, remainder=""):
 
     def stream_content():
         try:
-            # decode_content: requests advertises gzip/deflate itself, so
-            # upstream may compress; decompress chunk-by-chunk before
-            # relaying (we don't forward Content-Encoding to the browser).
-            yield from upstream.iter_content(chunk_size=4096, decode_content=True)
+            # iter_content decodes gzip/deflate internally by default, so
+            # the browser always receives plain bytes (we don't forward
+            # Content-Encoding).
+            yield from upstream.iter_content(chunk_size=4096)
         finally:
             upstream.close()
 
