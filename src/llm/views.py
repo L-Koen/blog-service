@@ -33,6 +33,9 @@ HOP_BY_HOP_HEADERS = {
     "upgrade",
     "host",
     "cookie",
+    # Don't forward: we don't relay Content-Encoding back to the browser,
+    # so upstream must send uncompressed (identity) bodies.
+    "accept-encoding",
 }
 
 
@@ -80,7 +83,10 @@ def llm_proxy(request, remainder=""):
 
     def stream_content():
         try:
-            yield from upstream.iter_content(chunk_size=4096)
+            # decode_content: requests advertises gzip/deflate itself, so
+            # upstream may compress; decompress chunk-by-chunk before
+            # relaying (we don't forward Content-Encoding to the browser).
+            yield from upstream.iter_content(chunk_size=4096, decode_content=True)
         finally:
             upstream.close()
 
