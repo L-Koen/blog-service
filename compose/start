@@ -16,17 +16,19 @@ if [ "$RUN_MODE" = "django" ]; then
   python ./src/manage.py runserver 0.0.0.0:$PORT
 elif [ "$RUN_MODE" = "test" ]; then
   echo "Starting Gunicorn on port $PORT..."
-  gunicorn blog.wsgi:application --bind 127.0.0.1:$PORT --workers 3 --timeout 600
+  gunicorn blog.wsgi:application --bind 127.0.0.1:$PORT --worker-class gthread --workers 2 --threads 10 --timeout 600
 elif [ "$RUN_MODE" = "prod" ]; then
   echo "Starting Gunicorn on port $PORT..."
   # Bind to loopback only: with host networking the container shares the
   # host's interfaces, and only nginx (same host) needs to reach gunicorn.
-  # 3 workers: a streaming LLM response holds a worker for the whole
-  # generation, so one worker would freeze the entire site mid-chat.
-  # 600s timeout: sync workers can't heartbeat while streaming, and the
+  # gthread (2 workers x 10 threads): the llama-swap UI keeps a permanent
+  # SSE status stream open per browser tab, and a sync worker stays pinned
+  # for the stream's whole lifetime - 3 sync workers meant 3 open tabs
+  # froze the gateway. Threads give ~20 concurrent streams/chats.
+  # 600s timeout: workers can't heartbeat while streaming, and the
   # default 30s would kill every chat mid-sentence. Matches nginx's
   # proxy_read_timeout for /blog/llm/.
-  gunicorn blog.wsgi:application --bind 127.0.0.1:$PORT --workers 3 --timeout 600
+  gunicorn blog.wsgi:application --bind 127.0.0.1:$PORT --worker-class gthread --workers 2 --threads 10 --timeout 600
 else
   # No other modes are implemented, so this is an error
   echo "Unknown RUN_MODE: $RUN_MODE"

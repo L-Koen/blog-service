@@ -18,6 +18,7 @@ from django.http import (
 )
 from django.shortcuts import redirect
 from django.urls import reverse
+from django.views.decorators.csrf import csrf_exempt
 
 from llm.models import user_can_access_llm
 
@@ -39,8 +40,15 @@ HOP_BY_HOP_HEADERS = {
 }
 
 
+@csrf_exempt
 def llm_proxy(request, remainder=""):
-    """Proxy /blog/llm/<remainder> to the llama-swap tunnel."""
+    """Proxy /blog/llm/<remainder> to the llama-swap tunnel.
+
+    csrf_exempt: this is a reverse proxy - the llama-swap UI carries no
+    Django CSRF token, so every POST (chat, API calls) would be aborted
+    by the CSRF middleware. Authentication and access-level checks still
+    apply here, and llama-swap enforces its own auth upstream.
+    """
     if not request.user.is_authenticated:
         login_url = reverse("admin:login")
         return redirect(f"{login_url}?next={request.build_absolute_uri()}")
